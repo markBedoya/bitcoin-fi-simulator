@@ -10,3 +10,6 @@ Use uploaded daily reference series on available dates from 2025 onward, includi
 
 ## 1.3
 Start the power-law chart and daily price trace on January 1, 2014, or the earliest available observation if later. Set the initial visible x-axis range through the projected bottom. Preserve the genesis-based regression time origin and all v1.2 corrections.
+
+## 1.4
+Fix the provisional 2026 anchor to November 20, 2026 at $58,287.09, without modifying daily observations. Apply only once that date is present in the selected history. Future lows do not replace the fixed anchor automatically.

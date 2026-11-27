@@ -10,3 +10,6 @@
 
 ### Data precedence amendment (v1.2)
 For available snapshot dates from 2025 onward, the supplied daily reference series takes precedence over Coin Metrics, including overlapping dates. Historical API observations remain preferred before 2025; missing dates are filled from snapshot. Newer API dates remain untouched. This is a mixed-source reference series, not an intraday-low series. Source precedence is disclosed in the UI.
+
+### Manual 2026 anchor (v1.4)
+Use November 20, 2026 at $58,287.09 (uploaded daily reference price) once the date is available in the selected history. This overrides automatic minimum selection for 2026 only; earlier as-of dates retain automatic detection. The override is provisional and fixed until explicitly revised. Daily price series and monthly averages remain unchanged.
