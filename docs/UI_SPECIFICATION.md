@@ -1,0 +1,2 @@
+# UI contract
+Single page: date and model controls, overview metrics, bottom power law (daily price, selected curve, all anchors and comparison bars/table), bottom cycles, halving cycles, methodology. Log price axes; solid observations, dashed projections. Historical bottom-cycle lines start at 1×. Both cycle tables have identical columns. Date and model encoded in URL. Preserve section order and calculations unless explicitly requested. Plotly hover, zoom and modebar PNG export; CSV downloads for cycle tables. Wide tables scroll horizontally on small screens.

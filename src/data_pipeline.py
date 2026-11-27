@@ -85,3 +85,16 @@ def load_coinmetrics(refresh: bool = False) -> tuple[pd.DataFrame, dict]:
         "cache_max_age_hours": int(CACHE_MAX_AGE / pd.Timedelta(hours=1)),
         "automatic_refresh_enabled": True,
     }
+
+
+def load_prices(refresh=False):
+    try:
+        return load_coinmetrics(refresh)
+    except Exception as exc:
+        if CACHE.exists():
+            data = normalize_prices(pd.read_csv(CACHE))
+            source = 'Stale Coin Metrics cache'
+        else:
+            data = normalize_prices(pd.read_csv(Path(__file__).resolve().parents[1] / 'data/snapshot.csv').rename(columns={'Date':'date','Bitcoin Price':'price_usd'}))
+            source = 'Bundled historical snapshot'
+        return data, {'source':source, 'error':str(exc)}
