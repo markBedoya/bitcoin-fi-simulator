@@ -4,3 +4,9 @@ Replace legacy fair-value simulator with single-page cycle analytics. Retain Coi
 
 ## 1.1
 Fix Plotly log-axis annotation coordinates. Fill missing API/cache dates from the bundled uploaded history without overriding overlapping API observations. Keep latest-date links dynamic and reset the default date on manual refresh. No changes to cycle formulas or tables.
+
+## 1.2
+Use uploaded daily reference series on available dates from 2025 onward, including overlaps with API, while retaining historical API anchors and newer API observations. Explicitly disclose source precedence. Add projected bottom date and price to legend. Reset calendar on refresh and follow latest date when selected. No changes to regression or cycle formulas.
+
+## 1.3
+Start the power-law chart and daily price trace on January 1, 2014, or the earliest available observation if later. Set the initial visible x-axis range through the projected bottom. Preserve the genesis-based regression time origin and all v1.2 corrections.

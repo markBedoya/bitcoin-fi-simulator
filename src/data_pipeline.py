@@ -94,11 +94,15 @@ def load_prices(refresh=False):
     except Exception as exc:
         data = normalize_prices(pd.read_csv(CACHE)) if CACHE.exists() else snapshot.copy()
         meta = {'source': 'Stale Coin Metrics cache' if CACHE.exists() else 'Bundled historical snapshot', 'error': str(exc)}
-    # Preserve API observations on overlapping dates; fill missing dates from the supplied history.
+    # Use the supplied series consistently in the current cycle where available.
+    # Keep historical API anchors and all newer API dates unchanged.
+    recent = snapshot.loc[snapshot.date >= pd.Timestamp('2025-01-01')]
+    overlap = data.date.isin(recent.date)
     missing = snapshot.loc[~snapshot.date.isin(data.date)]
-    if len(missing):
-        data = normalize_prices(pd.concat([missing, data], ignore_index=True))
-        meta['source'] += ' + uploaded snapshot (missing dates)'
+    if len(missing) or overlap.any():
+        data = normalize_prices(pd.concat([missing, data.loc[~overlap], recent], ignore_index=True))
+        meta['source'] += ' + uploaded snapshot (current-cycle priority; missing historical dates)'
         meta['snapshot_used'] = True
+        meta['snapshot_overlap_count'] = int(overlap.sum())
     meta.update(rows=len(data), latest_date=data.date.max().date().isoformat())
     return data, meta

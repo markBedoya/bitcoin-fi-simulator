@@ -14,13 +14,19 @@ refresh=st.button('Refresh price data')
 if refresh:get_data.clear()
 raw,meta=get_data(refresh)
 if meta.get('error'):st.warning('Live retrieval failed: '+meta['error'])
-if meta.get('snapshot_used'):st.info('Using uploaded historical snapshot for dates newer than the available API/cache history. Daily reference prices may differ by source.')
+if meta.get('snapshot_used'):st.info('Using uploaded daily reference prices for available dates from 2025 onward through the snapshot end; Coin Metrics supplies newer dates and historical observations where available. Sources may differ.')
 s=raw.set_index('date').price_usd.sort_index(); latest=s.index.max()
-st.caption(f"Source: {meta['source']} · Latest observation: {latest:%Y-%m-%d} UTC · Model v1.1")
+st.caption(f"Source: {meta['source']} · Latest observation: {latest:%Y-%m-%d} UTC · Model v1.3")
 try: initial=pd.Timestamp(latest if refresh or st.query_params.get('date','latest')=='latest' else st.query_params['date'])
 except Exception:initial=latest
 initial=min(max(initial,s.index.min()),latest)
-date=pd.Timestamp(st.date_input('Analysis date',initial.date(),min_value=s.index.min().date(),max_value=latest.date()))
+if refresh or st.session_state.get('follow_latest', st.query_params.get('date','latest')=='latest') and st.session_state.get('previous_latest') != latest.date():
+    st.session_state['analysis_date']=latest.date()
+def date_changed():
+    st.session_state['follow_latest']=st.session_state['analysis_date']==latest.date()
+date=pd.Timestamp(st.date_input('Analysis date',initial.date(),min_value=s.index.min().date(),max_value=latest.date(),key='analysis_date',on_change=date_changed))
+st.session_state['previous_latest']=latest.date()
+if refresh:st.session_state['follow_latest']=True
 s=s.loc[:date]; date=s.index.max(); anchors=bottoms(s); models=combinations(anchors)
 if not models:st.info('At least two observed cycle-bottom windows are required.');st.stop()
 keys=list(models); requested=tuple(st.query_params.get('model','+'.join(DEFAULT)).split('+')); default=requested if requested in models else DEFAULT if DEFAULT in models else keys[0]
@@ -31,10 +37,12 @@ cols=st.columns(4);cols[0].metric('Bitcoin price',f'${spot:,.0f}');cols[1].metri
 cols=st.columns(4);cols[0].metric('Projected next bottom',f"${nextc['endprice']:,.0f}",str(target.date()),delta_color='off');cols[1].metric('Average cycle length',f"{nextc['days']:,} days");cols[2].metric('ATH drawdown',f'{1-spot/s.max():.1%}');cols[3].metric('Annualized return to next bottom',f"{(nextc['endprice']/spot)**(365.25/max(1,(target-date).days))-1:.1%}" if target>date else 'N/A')
 st.caption('Daily reference prices are not intraday exchange lows. Current bottom is provisional; projections are not guaranteed floors.')
 st.header('1 · Bitcoin bottom power law')
-f=go.Figure();f.add_scatter(x=s.index,y=s,mode='lines',name='Bitcoin daily price',line=dict(color='#159a9c',width=1.5)); dates=pd.date_range(max(s.index.min(),pd.Timestamp('2015-01-01')),max(target,date),freq='7D').union(pd.DatetimeIndex([target]));f.add_scatter(x=dates,y=price(coeff,dates),name='Selected bottom power law',line=dict(color='#9571d5',width=3));
+chart_start=max(s.index.min(),pd.Timestamp('2014-01-01'))
+chart_history=s.loc[chart_start:]
+f=go.Figure();f.add_scatter(x=chart_history.index,y=chart_history,mode='lines',name='Bitcoin daily price',line=dict(color='#159a9c',width=1.5)); dates=pd.date_range(chart_start,max(target,date),freq='7D').union(pd.DatetimeIndex([target]));f.add_scatter(x=dates,y=price(coeff,dates),name='Selected bottom power law',line=dict(color='#9571d5',width=3));
 for k,(d,p) in anchors.items():
     f.add_scatter(x=[d],y=[p],mode='markers',marker=dict(color='#d4a32d',size=9,symbol='circle' if k in selected else 'circle-open'),name=f'{k} · {d:%Y-%m-%d} · ${p:,.0f}');f.add_annotation(x=d,y=float(np.log10(p)),text=f'${p:,.0f}',showarrow=True,ax=0,ay=35)
-f.add_scatter(x=[target],y=[price(coeff,target)],mode='markers',name='Projected bottom',marker=dict(color='#9571d5',size=10));f.update_layout(yaxis_type='log',height=540,yaxis_title='USD',legend=dict(orientation='h'),margin=dict(t=20));st.plotly_chart(f,use_container_width=True)
+f.add_scatter(x=[target],y=[price(coeff,target)],mode='markers',name=f'Projected bottom · {target:%Y-%m-%d} · ${price(coeff,target):,.0f}',marker=dict(color='#9571d5',size=10));f.update_layout(xaxis_range=[chart_start,max(target,date)],yaxis_type='log',height=540,yaxis_title='USD',legend=dict(orientation='h'),margin=dict(t=20));st.plotly_chart(f,use_container_width=True)
 comparison=pd.DataFrame([{'Anchors':' + '.join(k),'Selected date fitted price':price(v,date),'Projected bottom':price(v,target),'Exponent':v[1],'Selected':k==selected} for k,v in models.items()]).sort_values('Projected bottom'); bar=go.Figure(go.Bar(x=comparison['Projected bottom'],y=comparison.Anchors,orientation='h',marker_color=['#9571d5' if x else '#94a3b8' for x in comparison.Selected],text=[f'${x:,.0f}' for x in comparison['Projected bottom']],textposition='auto'));bar.update_layout(height=420,yaxis_autorange='reversed',margin=dict(t=15),xaxis_title=f'Projected price on {target:%Y-%m-%d}');st.plotly_chart(bar,use_container_width=True);st.dataframe(comparison,hide_index=True,use_container_width=True)
 
 def show_cycles(cs,halving=False):
