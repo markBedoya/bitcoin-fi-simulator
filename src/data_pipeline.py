@@ -88,13 +88,17 @@ def load_coinmetrics(refresh: bool = False) -> tuple[pd.DataFrame, dict]:
 
 
 def load_prices(refresh=False):
+    snapshot = normalize_prices(pd.read_csv(Path(__file__).resolve().parents[1] / 'data/snapshot.csv').rename(columns={'Date':'date','Bitcoin Price':'price_usd'}))
     try:
-        return load_coinmetrics(refresh)
+        data, meta = load_coinmetrics(refresh)
     except Exception as exc:
-        if CACHE.exists():
-            data = normalize_prices(pd.read_csv(CACHE))
-            source = 'Stale Coin Metrics cache'
-        else:
-            data = normalize_prices(pd.read_csv(Path(__file__).resolve().parents[1] / 'data/snapshot.csv').rename(columns={'Date':'date','Bitcoin Price':'price_usd'}))
-            source = 'Bundled historical snapshot'
-        return data, {'source':source, 'error':str(exc)}
+        data = normalize_prices(pd.read_csv(CACHE)) if CACHE.exists() else snapshot.copy()
+        meta = {'source': 'Stale Coin Metrics cache' if CACHE.exists() else 'Bundled historical snapshot', 'error': str(exc)}
+    # Preserve API observations on overlapping dates; fill missing dates from the supplied history.
+    missing = snapshot.loc[~snapshot.date.isin(data.date)]
+    if len(missing):
+        data = normalize_prices(pd.concat([missing, data], ignore_index=True))
+        meta['source'] += ' + uploaded snapshot (missing dates)'
+        meta['snapshot_used'] = True
+    meta.update(rows=len(data), latest_date=data.date.max().date().isoformat())
+    return data, meta
