@@ -45,6 +45,18 @@ class ModelTests(unittest.TestCase):
         self.assertAlmostEqual(r['future'].loc[target],r['adjusted'],places=5)
         self.assertAlmostEqual(r['adjusted'],r['baseline']*(1-r['haircut']))
         self.assertIsNone(adjusted_bottom_curve(dict(list(a.items())[:3]),target))
+    def test_extended_adjusted_curve(self):
+        a=dict(self.a); a['2026']=(pd.Timestamp('2026-12-05'),41000.)
+        target=projected_bottom_date(a); r=adjusted_bottom_curve(a,target)
+        points=list(a.values()); interval=target-points[-1][0]
+        self.assertEqual(len(r['projections']),3)
+        for i,p in enumerate(r['projections']):
+            self.assertEqual(p['date'],target+i*interval)
+            self.assertAlmostEqual(p['baseline'],price(fit({'a':points[-2],'b':points[-1]},('a','b')),p['date']))
+            self.assertAlmostEqual(p['haircut'],r['haircut']*((3+i)/3)**r['exponent'])
+            self.assertAlmostEqual(r['future'].loc[p['date']],p['adjusted'],places=5)
+            points.append((p['date'],p['adjusted']))
+        self.assertEqual(r['future'].index[-1],target+2*interval)
     def test_no_hindsight(self):
         self.assertNotIn('2026',bottoms(self.s.loc[:'2022-12-31']))
     def test_halving(self):

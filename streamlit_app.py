@@ -43,15 +43,20 @@ st.caption('Backtest evaluates each fit on the actual next bottom date; it tests
 st.header('1 · Bitcoin bottom power law')
 chart_start=max(s.index.min(),pd.Timestamp('2014-01-01'))
 chart_history=s.loc[chart_start:]
-f=go.Figure();f.add_scatter(x=chart_history.index,y=chart_history,mode='lines',name='Bitcoin daily price',line=dict(color='#159a9c',width=1.5)); dates=pd.date_range(chart_start,max(target,date),freq='7D').union(pd.DatetimeIndex([target]));f.add_scatter(x=dates,y=price(coeff,dates),name='Selected bottom power law',line=dict(color='#9571d5',width=3));
+chart_end=adjustment['projections'][-1]['date'] if adjustment is not None else target+2*(target-list(anchors.values())[-1][0])
+f=go.Figure();f.add_scatter(x=chart_history.index,y=chart_history,mode='lines',name='Bitcoin daily price',line=dict(color='#159a9c',width=1.5)); dates=pd.date_range(chart_start,max(chart_end,date),freq='7D').union(pd.DatetimeIndex([target,chart_end]));f.add_scatter(x=dates,y=price(coeff,dates),name='Selected bottom power law',line=dict(color='#9571d5',width=3));
 for k,(d,p) in anchors.items():
     f.add_scatter(x=[d],y=[p],mode='markers',marker=dict(color='#d4a32d',size=9,symbol='circle' if k in selected else 'circle-open'),name=f'{k} · {d:%Y-%m-%d} · ${p:,.0f}');f.add_annotation(x=d,y=float(np.log10(p)),text=f'${p:,.0f}',showarrow=True,ax=0,ay=35)
 if adjustment is not None:
     h=adjustment['historical']; q=adjustment['future']
     f.add_scatter(x=h.index,y=h.values,mode='lines',name='Adjusted curve · observed bottoms',line=dict(color='#e09b32',width=2.5))
-    f.add_scatter(x=q.index,y=q.values,mode='lines',name=f"Adjusted projection · {target:%Y-%m-%d} · ${adjustment['adjusted']:,.0f} (−{adjustment['haircut']:.2%})",line=dict(color='#e09b32',width=2.5,dash='dash'))
-    f.add_scatter(x=[target],y=[adjustment['adjusted']],mode='markers',marker=dict(color='#e09b32',size=10),showlegend=False)
-f.add_scatter(x=[target],y=[price(coeff,target)],mode='markers',name=f'Projected bottom · {target:%Y-%m-%d} · ${price(coeff,target):,.0f}',marker=dict(color='#9571d5',size=10));f.update_layout(xaxis_range=[chart_start,max(target,date)],yaxis_type='log',height=540,yaxis_title='USD',legend=dict(orientation='h'),margin=dict(t=20));st.plotly_chart(f,use_container_width=True)
+    f.add_scatter(x=q.index,y=q.values,mode='lines',name='Adjusted curve · projected bottoms',line=dict(color='#e09b32',width=2.5,dash='dash'))
+    for point in adjustment['projections']:
+        d,p,e=point['date'],point['adjusted'],point['haircut']
+        f.add_scatter(x=[d],y=[p],mode='markers',name=f'Adjusted · {d:%Y-%m-%d} · ${p:,.0f} (−{e:.2%})',marker=dict(color='#e09b32',size=10))
+        f.add_annotation(x=d,y=float(np.log10(p)),text=f'${p:,.0f}',showarrow=True,ax=0,ay=35)
+
+f.add_scatter(x=[target],y=[price(coeff,target)],mode='markers',name=f'Projected bottom · {target:%Y-%m-%d} · ${price(coeff,target):,.0f}',marker=dict(color='#9571d5',size=10));f.update_layout(xaxis_range=[chart_start,max(chart_end,date)],yaxis_type='log',height=540,yaxis_title='USD',legend=dict(orientation='h'),margin=dict(t=20));st.plotly_chart(f,use_container_width=True)
 comparison=pd.DataFrame([{'Anchors':' + '.join(k),'Selected date fitted price':price(v,date),'Projected bottom':price(v,target),'Exponent':v[1],'Selected':k==selected} for k,v in models.items()]).sort_values('Projected bottom'); bar=go.Figure(go.Bar(x=comparison['Projected bottom'],y=comparison.Anchors,orientation='h',marker_color=['#9571d5' if x else '#94a3b8' for x in comparison.Selected],text=[f'${x:,.0f}' for x in comparison['Projected bottom']],textposition='auto'));bar.update_layout(height=420,yaxis_autorange='reversed',margin=dict(t=15),xaxis_title=f'Projected price on {target:%Y-%m-%d}');st.plotly_chart(bar,use_container_width=True);st.dataframe(comparison,hide_index=True,use_container_width=True)
 
 def show_cycles(cs,halving=False):

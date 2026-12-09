@@ -16,3 +16,6 @@ Remove manual override. All anchors use the minimum daily reference observation 
 
 ### v1.7 historical error-adjusted overlay
 Fit log(error magnitude) against log(sequential cycle index starting at 1) using consecutive two-anchor backtest downside errors. Require at least two strictly negative errors and a negative fitted exponent; otherwise omit the overlay. Predict the next error and multiply the latest two-anchor forecast by one minus its magnitude. Connect all observed anchors and the adjusted target with individual two-point power laws. The original selected regression and cycle forecasts remain independent. This is a scenario, not a validated floor.
+
+## v1.11
+Extend the existing power-law chart to three future cycle bottoms using the same rounded mean observed cycle interval. Recursively fit the latest two observed or projected adjusted anchors for each next baseline; apply the original observed-error power decay at successive cycle indices, without treating forecasts as observed errors. Mark and label all adjusted projections. Preserve the first forecast, overview, and cycle comparison calculations.

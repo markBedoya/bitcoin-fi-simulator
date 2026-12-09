@@ -32,3 +32,6 @@ Default to dynamic lowest projected next-bottom model across all available combi
 
 ## v1.10
 Overview uses four metrics in one row: Bitcoin price, Modeled bottom, adjusted Projected next bottom, and Average cycle length. Remove above-bottom percentage, ATH drawdown, annualized return to unadjusted bottom, and routine overview disclaimer. No model or cycle table changes.
+
+## v1.11
+Extend the existing power-law chart to three future cycle bottoms using the same rounded mean observed cycle interval. Recursively fit the latest two observed or projected adjusted anchors for each next baseline; apply the original observed-error power decay at successive cycle indices, without treating forecasts as observed errors. Mark and label all adjusted projections. Preserve the first forecast, overview, and cycle comparison calculations.

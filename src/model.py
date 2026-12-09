@@ -125,7 +125,7 @@ def bottom_backtest(anchors, target):
     return pd.DataFrame(rows),haircut
 
 
-def adjusted_bottom_curve(anchors,target):
+def adjusted_bottom_curve(anchors,target,horizons=3):
     """Fit power decay to consecutive negative forecast errors; no hardcoded haircut."""
     backtest,_=bottom_backtest(anchors,target)
     errors=backtest['Actual vs estimate'].dropna().to_numpy(dtype=float)
@@ -133,13 +133,22 @@ def adjusted_bottom_curve(anchors,target):
     n=np.arange(1,len(errors)+1,dtype=float)
     exponent,intercept=np.polyfit(np.log(n),np.log(-errors),1)
     if exponent>=0: return None
-    haircut=float(np.exp(intercept+exponent*np.log(len(errors)+1)))
-    baseline=float(backtest.iloc[-1]['Estimated bottom'])
-    adjusted=baseline*(1-haircut)
-    points=list(anchors.values())+[(target,adjusted)]
+    if horizons < 1: raise ValueError('At least one forecast required')
+    interval=target-list(anchors.values())[-1][0]
+    if interval.days <= 0: raise ValueError('Target must follow latest bottom')
+    points=list(anchors.values()); projections=[]
+    for i in range(horizons):
+        d=target+i*interval
+        haircut=float(np.exp(intercept+exponent*np.log(len(errors)+1+i)))
+        pair={'a':points[-2],'b':points[-1]}
+        baseline=price(fit(pair,('a','b')),d)
+        adjusted=baseline*(1-haircut)
+        projections.append(dict(date=d,haircut=haircut,baseline=baseline,adjusted=adjusted))
+        points.append((d,adjusted))
     segments=[]
     for (a,p),(b,q) in zip(points,points[1:]):
         dates=pd.date_range(a,b,freq='7D').union(pd.DatetimeIndex([b]))
         coeff=fit({'a':(a,p),'b':(b,q)},('a','b'))
         segments.append(pd.Series(price(coeff,dates),index=dates))
-    return dict(haircut=haircut,baseline=baseline,adjusted=adjusted,exponent=float(exponent),historical=pd.concat(segments[:-1]).groupby(level=0).first(),future=segments[-1])
+    split=len(anchors)-1
+    return dict(**{k:v for k,v in projections[0].items() if k!='date'},exponent=float(exponent),historical=pd.concat(segments[:split]).groupby(level=0).first(),future=pd.concat(segments[split:]).groupby(level=0).first(),projections=projections)
