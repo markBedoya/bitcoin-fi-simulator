@@ -29,3 +29,6 @@ Default to dynamic lowest projected next-bottom model across all available combi
 ## v1.9
 - Promote power-decay-adjusted next bottom and average-cycle target date to the top overview; remove ratio and duplicate projection tile.
 - Label existing unadjusted annualized return explicitly. No model changes.
+
+## v1.10
+Overview uses four metrics in one row: Bitcoin price, Modeled bottom, adjusted Projected next bottom, and Average cycle length. Remove above-bottom percentage, ATH drawdown, annualized return to unadjusted bottom, and routine overview disclaimer. No model or cycle table changes.
