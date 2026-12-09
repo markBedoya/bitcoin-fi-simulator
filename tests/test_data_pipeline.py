@@ -22,4 +22,4 @@ class DataTests(unittest.TestCase):
         self.assertEqual(s.loc['2018-12-15'],3185.)
         self.assertEqual(bottoms(s.loc[:'2026-11-20'])['2026'][0],pd.Timestamp('2026-11-20'))
         self.assertEqual(float(s.loc['2026-11-21']),57000.)
-        self.assertEqual(bottoms(s)['2026'],(pd.Timestamp('2026-11-20'),58287.09))
+        self.assertEqual(bottoms(s)['2026'],(pd.Timestamp('2026-11-21'),57000.))

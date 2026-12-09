@@ -13,3 +13,6 @@ Start the power-law chart and daily price trace on January 1, 2014, or the earli
 
 ## 1.4
 Fix the provisional 2026 anchor to November 20, 2026 at $58,287.09, without modifying daily observations. Apply only once that date is present in the selected history. Future lows do not replace the fixed anchor automatically.
+
+## 1.5
+Remove fixed 2026 anchor; restore dynamic minimum detection. Add sequential two-anchor backtest and worst historical undershoot stress scenario.

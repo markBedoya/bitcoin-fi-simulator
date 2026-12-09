@@ -16,7 +16,7 @@ raw,meta=get_data(refresh)
 if meta.get('error'):st.warning('Live retrieval failed: '+meta['error'])
 if meta.get('snapshot_used'):st.info('Using uploaded daily reference prices for available dates from 2025 onward through the snapshot end; Coin Metrics supplies newer dates and historical observations where available. Sources may differ.')
 s=raw.set_index('date').price_usd.sort_index(); latest=s.index.max()
-st.caption(f"Source: {meta['source']} · Latest observation: {latest:%Y-%m-%d} UTC · Model v1.4")
+st.caption(f"Source: {meta['source']} · Latest observation: {latest:%Y-%m-%d} UTC · Model v1.5")
 try: initial=pd.Timestamp(latest if refresh or st.query_params.get('date','latest')=='latest' else st.query_params['date'])
 except Exception:initial=latest
 initial=min(max(initial,s.index.min()),latest)
@@ -36,8 +36,15 @@ coeff=models[selected]; cycles=bottom_cycles(s,anchors,coeff); nextc=cycles[-1];
 cols=st.columns(4);cols[0].metric('Bitcoin price',f'${spot:,.0f}');cols[1].metric('Modeled bottom',f'${floor:,.0f}');cols[2].metric('Price / bottom',f'{spot/floor:.3f}×');cols[3].metric('Above modeled bottom',f'{spot/floor-1:.2%}')
 cols=st.columns(4);cols[0].metric('Projected next bottom',f"${nextc['endprice']:,.0f}",str(target.date()),delta_color='off');cols[1].metric('Average cycle length',f"{nextc['days']:,} days");cols[2].metric('ATH drawdown',f'{1-spot/s.max():.1%}');cols[3].metric('Annualized return to next bottom',f"{(nextc['endprice']/spot)**(365.25/max(1,(target-date).days))-1:.1%}" if target>date else 'N/A')
 st.caption('Daily reference prices are not intraday exchange lows. Current bottom is provisional; projections are not guaranteed floors.')
-if '2026' in anchors and anchors['2026'][0]==BOTTOM_2026_OVERRIDE:
-    st.caption('Manual provisional 2026 cycle anchor: November 20, 2026 · $58,287.09 (uploaded reference history). Fixed until manually revised; observed price history is unchanged.')
+st.subheader('Historical bottom forecast accuracy')
+backtest,haircut=bottom_backtest(anchors,target)
+st.dataframe(backtest,hide_index=True,use_container_width=True,column_config={**{k:st.column_config.NumberColumn(format='dollar') for k in ['Estimated bottom','Observed bottom']},'Actual vs estimate':st.column_config.NumberColumn(format='percent')})
+if haircut is not None:
+    baseline=float(backtest.iloc[-1]['Estimated bottom']); adjusted=baseline*(1-haircut)
+    c=st.columns(3); c[0].metric('Latest two-bottom forecast',f'${baseline:,.0f}'); c[1].metric('Largest historical undershoot',f'{haircut:.2%}'); c[2].metric('Error-adjusted bottom scenario',f'${adjusted:,.0f}',f'{target:%Y-%m-%d}',delta_color='off')
+    st.caption('Adjustment uses the largest observed downside miss (actual / estimate − 1), including the provisional current bottom. This is a separate stress scenario, not a confidence interval or a replacement for the selected chart model.')
+else: st.info('At least one subsequent observed bottom is needed to estimate historical forecast error.')
+st.caption('Backtest evaluates each fit on the actual next bottom date; it tests price accuracy conditional on timing, not the ability to predict the date. Forecast row always uses the latest two available anchors.')
 st.header('1 · Bitcoin bottom power law')
 chart_start=max(s.index.min(),pd.Timestamp('2014-01-01'))
 chart_history=s.loc[chart_start:]

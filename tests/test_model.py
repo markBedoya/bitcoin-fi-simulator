@@ -16,11 +16,17 @@ class ModelTests(unittest.TestCase):
             self.assertAlmostEqual(c['monthly'].iloc[0]/c['base'],1)
         self.assertAlmostEqual(cs[-1]['endprice'],price(self.c,cs[-1]['end']))
         self.assertAlmostEqual(cs[-1]['future'].iloc[-1],cs[-1]['endprice'])
-    def test_manual_anchor(self):
-        s=self.s.copy(); s.loc[pd.Timestamp("2026-06-30")]=40000; s.loc[pd.Timestamp("2026-11-20")]=61000
-        self.assertEqual(bottoms(s)["2026"],(BOTTOM_2026_OVERRIDE,BOTTOM_2026_PRICE))
-        self.assertNotEqual(bottoms(s.loc[:"2026-11-19"])["2026"][0],BOTTOM_2026_OVERRIDE)
-        self.assertEqual(s.loc[BOTTOM_2026_OVERRIDE],61000)
+    def test_dynamic_anchor(self):
+        s=self.s.copy(); s.loc[pd.Timestamp('2026-12-04')]=42000; s.loc[pd.Timestamp('2026-12-05')]=41000
+        self.assertEqual(bottoms(s)['2026'],(pd.Timestamp('2026-12-05'),41000))
+        self.assertEqual(bottoms(s.loc[:'2026-12-04'])['2026'][1],42000)
+    def test_backtest(self):
+        a=dict(self.a); a['2026']=(pd.Timestamp('2026-12-05'),41000.)
+        target=pd.Timestamp('2030-11-22'); t,h=bottom_backtest(a,target)
+        self.assertEqual(list(t.Fit),['2015 + 2018','2018 + 2022','2022 + 2026'])
+        self.assertAlmostEqual(t.iloc[1]['Estimated bottom'],price(fit(a,('2018','2022')),a['2026'][0]))
+        self.assertAlmostEqual(h,max(0,-t.iloc[0]['Actual vs estimate'],-t.iloc[1]['Actual vs estimate']))
+        self.assertTrue(pd.isna(t.iloc[-1]['Observed bottom']))
     def test_no_hindsight(self):
         self.assertNotIn('2026',bottoms(self.s.loc[:'2022-12-31']))
     def test_halving(self):

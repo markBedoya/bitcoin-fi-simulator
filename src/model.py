@@ -9,8 +9,6 @@ ORIGIN=pd.Timestamp('2009-01-03')
 WINDOWS=[('2015','2014-01-01','2016-01-01'),('2018','2018-01-01','2020-01-01'),('2022','2022-01-01','2024-01-01'),('2026','2025-01-01','2028-01-01')]
 HALVINGS=pd.to_datetime(['2012-11-28','2016-07-09','2020-05-11','2024-04-20'])
 DEFAULT=('2018','2022')
-BOTTOM_2026_OVERRIDE=pd.Timestamp('2026-11-20')
-BOTTOM_2026_PRICE=58287.09
 
 def bottoms(data):
     out={}
@@ -18,9 +16,6 @@ def bottoms(data):
         s=data.loc[(data.index>=start)&(data.index<end)]
         if len(s):
             d=s.idxmin(); out[name]=(d,float(s.loc[d]))
-    # Manual cycle anchor, not a modification of the observed price series.
-    if len(data) and data.index.max()>=BOTTOM_2026_OVERRIDE and BOTTOM_2026_OVERRIDE in data.index:
-        out['2026']=(BOTTOM_2026_OVERRIDE,BOTTOM_2026_PRICE)
     return out
 
 def fit(anchors,keys):
@@ -103,3 +98,19 @@ def table(cycles):
             cap=z/(1+r)**years; row[f'{r:.0%} CAGR purchase range']=f'${a:,.0f}–${cap:,.0f}' if cap>=a else 'No range'
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def bottom_backtest(anchors, target):
+    """Evaluate consecutive two-anchor fits at the realized next bottom date.
+    Downside adjustment uses the largest observed proportional undershoot only.
+    """
+    keys=list(anchors); rows=[]; misses=[]
+    for i in range(2,len(keys)+1):
+        pair=tuple(keys[i-2:i]); future=i==len(keys)
+        d,actual=(target,None) if future else anchors[keys[i]]
+        estimate=price(fit(anchors,pair),d)
+        error=None if actual is None else actual/estimate-1
+        if error is not None: misses.append(error)
+        rows.append({'Fit':' + '.join(pair),'Target':str(d.date()),'Estimated bottom':estimate,'Observed bottom':actual,'Actual vs estimate':error,'Status':'Forecast' if future else ('Provisional' if keys[i]=='2026' else 'Historical')})
+    haircut=max([0.]+[-e for e in misses]) if misses else None
+    return pd.DataFrame(rows),haircut
