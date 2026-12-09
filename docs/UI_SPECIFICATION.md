@@ -8,3 +8,6 @@ Add historical bottom forecast accuracy table and downside-adjusted scenario bet
 Model selection is always automatic: lowest projected next bottom across available combinations. No model dropdown or manual refresh button. Routine source and selection captions are hidden; retrieval failure warnings remain. Browser reload uses the existing automatic cache policy.
 
 v1.7: Show power-decay error and adjusted target in the historical accuracy section. Overlay solid historical and dashed projected amber segments on the existing power-law chart, with target date, price and adjustment in the legend.
+
+## v1.9
+Top overview replaces Price / bottom with the adjusted projected next bottom and date; removes duplicate unadjusted projection tile. Date uses rounded mean observed bottom-to-bottom intervals. If adjusted model is unavailable, show N/A. Existing annualized return remains unadjusted and is labeled accordingly.
