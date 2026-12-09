@@ -9,40 +9,26 @@ st.set_page_config(page_title='Bitcoin Cycle Analytics',page_icon='₿',layout='
 st.title('Bitcoin Cycle Analytics')
 st.caption('Daily market data · Bottom-only power law · Historical and projected cycles')
 @st.cache_data(ttl=3600,show_spinner=False)
-def get_data(refresh=False):return load_prices(refresh)
-refresh=st.button('Refresh price data')
-if refresh:get_data.clear()
-raw,meta=get_data(refresh)
+def get_data():return load_prices()
+raw,meta=get_data()
 if meta.get('error'):st.warning('Live retrieval failed: '+meta['error'])
-if meta.get('snapshot_used'):st.info('Using uploaded daily reference prices for available dates from 2025 onward through the snapshot end; Coin Metrics supplies newer dates and historical observations where available. Sources may differ.')
 s=raw.set_index('date').price_usd.sort_index(); latest=s.index.max()
-st.caption(f"Source: {meta['source']} · Latest observation: {latest:%Y-%m-%d} UTC · Model v1.7")
-try: initial=pd.Timestamp(latest if refresh or st.query_params.get('date','latest')=='latest' else st.query_params['date'])
+try: initial=pd.Timestamp(latest if st.query_params.get('date','latest')=='latest' else st.query_params['date'])
 except Exception:initial=latest
 initial=min(max(initial,s.index.min()),latest)
-if refresh or st.session_state.get('follow_latest', st.query_params.get('date','latest')=='latest') and st.session_state.get('previous_latest') != latest.date():
+if st.session_state.get('follow_latest', st.query_params.get('date','latest')=='latest') and st.session_state.get('previous_latest') != latest.date():
     st.session_state['analysis_date']=latest.date()
 def date_changed():
     st.session_state['follow_latest']=st.session_state['analysis_date']==latest.date()
 date=pd.Timestamp(st.date_input('Analysis date',initial.date(),min_value=s.index.min().date(),max_value=latest.date(),key='analysis_date',on_change=date_changed))
 st.session_state['previous_latest']=latest.date()
-if refresh:st.session_state['follow_latest']=True
 s=s.loc[:date]; date=s.index.max(); anchors=bottoms(s); models=combinations(anchors)
 if not models:st.info('At least two observed cycle-bottom windows are required.');st.stop()
 target=projected_bottom_date(anchors)
-lowest=conservative_model(models,target)
-auto='auto'
-options=[auto]+['+'.join(k) for k in models]
-requested=st.query_params.get('model',auto)
-# Keep automatic mode in the URL rather than pinning its current winner.
-if st.session_state.get('model_choice',requested) not in options:
-    st.session_state['model_choice']=auto
-if 'model_choice' not in st.session_state:
-    st.session_state['model_choice']=requested if requested in options else auto
-choice=st.selectbox('Bottom power-law model',options,key='model_choice',format_func=lambda k: ('Auto — Most conservative ('+' + '.join(lowest)+')') if k==auto else k.replace('+',' + ')+(' — lowest projected bottom' if k=='+'.join(lowest) else ''))
-selected=lowest if choice==auto else tuple(choice.split('+'))
-st.query_params['date']='latest' if date==latest else str(date.date());st.query_params['model']=choice
-st.caption(f"Lowest projected bottom on {target:%Y-%m-%d}: {' + '.join(lowest)} · ${price(models[lowest],target):,.0f}. Selected: {' + '.join(selected)}.")
+selected=conservative_model(models,target)
+# Ignore legacy manual model links; selection is always automatic.
+if 'model' in st.query_params: del st.query_params['model']
+st.query_params['date']='latest' if date==latest else str(date.date())
 coeff=models[selected]; cycles=bottom_cycles(s,anchors,coeff); nextc=cycles[-1]; target=nextc['end']; spot=float(s.iloc[-1]); floor=price(coeff,date)
 cols=st.columns(4);cols[0].metric('Bitcoin price',f'${spot:,.0f}');cols[1].metric('Modeled bottom',f'${floor:,.0f}');cols[2].metric('Price / bottom',f'{spot/floor:.3f}×');cols[3].metric('Above modeled bottom',f'{spot/floor-1:.2%}')
 cols=st.columns(4);cols[0].metric('Projected next bottom',f"${nextc['endprice']:,.0f}",str(target.date()),delta_color='off');cols[1].metric('Average cycle length',f"{nextc['days']:,} days");cols[2].metric('ATH drawdown',f'{1-spot/s.max():.1%}');cols[3].metric('Annualized return to next bottom',f"{(nextc['endprice']/spot)**(365.25/max(1,(target-date).days))-1:.1%}" if target>date else 'N/A')

@@ -22,3 +22,6 @@ Default to dynamic lowest projected next-bottom model across all available combi
 
 ## v1.7
 - Add dynamic power-decay error adjustment and piecewise overlay on existing power-law graph; preserve original cycle forecasts.
+
+## v1.8
+- Remove manual refresh, routine source captions, model dropdown and redundant selection caption. Always select the lowest projected bottom; ignore legacy model URL parameters. Preserve date control, retrieval warnings, cache policy and all calculations.
