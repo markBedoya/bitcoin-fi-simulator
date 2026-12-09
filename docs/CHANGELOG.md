@@ -19,3 +19,6 @@ Remove fixed 2026 anchor; restore dynamic minimum detection. Add sequential two-
 
 ## 1.6
 Default to dynamic lowest projected next-bottom model across all available combinations. Preserve explicit manual choices and shareable Auto links. No changes to data sources, regression, backtest or cycle forecast formulas.
+
+## v1.7
+- Add dynamic power-decay error adjustment and piecewise overlay on existing power-law graph; preserve original cycle forecasts.

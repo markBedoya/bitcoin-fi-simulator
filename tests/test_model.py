@@ -37,6 +37,14 @@ class ModelTests(unittest.TestCase):
         older={k:v for k,v in a.items() if k!='2026'}
         self.assertNotIn('2026',conservative_model(combinations(older),projected_bottom_date(older)))
         self.assertNotEqual(winner,conservative_model(combinations(self.a),projected_bottom_date(self.a)))
+    def test_adjusted_curve(self):
+        a=dict(self.a); a['2026']=(pd.Timestamp('2026-12-05'),41000.)
+        target=projected_bottom_date(a); r=adjusted_bottom_curve(a,target)
+        self.assertIsNotNone(r)
+        for d,p in a.values(): self.assertAlmostEqual(r['historical'].loc[d],p,places=5)
+        self.assertAlmostEqual(r['future'].loc[target],r['adjusted'],places=5)
+        self.assertAlmostEqual(r['adjusted'],r['baseline']*(1-r['haircut']))
+        self.assertIsNone(adjusted_bottom_curve(dict(list(a.items())[:3]),target))
     def test_no_hindsight(self):
         self.assertNotIn('2026',bottoms(self.s.loc[:'2022-12-31']))
     def test_halving(self):

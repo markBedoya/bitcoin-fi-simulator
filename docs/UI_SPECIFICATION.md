@@ -6,3 +6,5 @@ Power-law chart initial display begins January 1, 2014, or the earliest availabl
 Add historical bottom forecast accuracy table and downside-adjusted scenario between overview and power-law chart. Existing chart model selection and tables unchanged.
 
 Default model mode is Auto — Most conservative, recomputed for the selected date and refreshed data. Explicit manual choices remain pinned while available; unavailable choices fall back to Auto. URL model=auto preserves automatic behavior; explicit anchor links remain manual.
+
+v1.7: Show power-decay error and adjusted target in the historical accuracy section. Overlay solid historical and dashed projected amber segments on the existing power-law chart, with target date, price and adjustment in the legend.

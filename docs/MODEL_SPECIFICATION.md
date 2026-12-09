@@ -13,3 +13,6 @@ For available snapshot dates from 2025 onward, the supplied daily reference seri
 
 ### Dynamic anchors and accuracy (v1.5)
 Remove manual override. All anchors use the minimum daily reference observation in their existing windows. Backtest consecutive two-anchor regressions at the actual next observed bottom date, with signed error actual/estimate−1. Forecast uses latest two anchors at the projected bottom-cycle end date. Stress scenario multiplies this forecast by 1 minus the largest observed downside miss (zero if none); unavailable if no historical test. Provisional anchors are included and labeled. This does not change the selected chart model or imply statistical confidence. Daily reference prices are not intraday lows.
+
+### v1.7 historical error-adjusted overlay
+Fit log(error magnitude) against log(sequential cycle index starting at 1) using consecutive two-anchor backtest downside errors. Require at least two strictly negative errors and a negative fitted exponent; otherwise omit the overlay. Predict the next error and multiply the latest two-anchor forecast by one minus its magnitude. Connect all observed anchors and the adjusted target with individual two-point power laws. The original selected regression and cycle forecasts remain independent. This is a scenario, not a validated floor.

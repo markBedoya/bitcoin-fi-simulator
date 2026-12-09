@@ -123,3 +123,23 @@ def bottom_backtest(anchors, target):
         rows.append({'Fit':' + '.join(pair),'Target':str(d.date()),'Estimated bottom':estimate,'Observed bottom':actual,'Actual vs estimate':error,'Status':'Forecast' if future else ('Provisional' if keys[i]=='2026' else 'Historical')})
     haircut=max([0.]+[-e for e in misses]) if misses else None
     return pd.DataFrame(rows),haircut
+
+
+def adjusted_bottom_curve(anchors,target):
+    """Fit power decay to consecutive negative forecast errors; no hardcoded haircut."""
+    backtest,_=bottom_backtest(anchors,target)
+    errors=backtest['Actual vs estimate'].dropna().to_numpy(dtype=float)
+    if len(errors)<2 or np.any(errors>=0): return None
+    n=np.arange(1,len(errors)+1,dtype=float)
+    exponent,intercept=np.polyfit(np.log(n),np.log(-errors),1)
+    if exponent>=0: return None
+    haircut=float(np.exp(intercept+exponent*np.log(len(errors)+1)))
+    baseline=float(backtest.iloc[-1]['Estimated bottom'])
+    adjusted=baseline*(1-haircut)
+    points=list(anchors.values())+[(target,adjusted)]
+    segments=[]
+    for (a,p),(b,q) in zip(points,points[1:]):
+        dates=pd.date_range(a,b,freq='7D').union(pd.DatetimeIndex([b]))
+        coeff=fit({'a':(a,p),'b':(b,q)},('a','b'))
+        segments.append(pd.Series(price(coeff,dates),index=dates))
+    return dict(haircut=haircut,baseline=baseline,adjusted=adjusted,exponent=float(exponent),historical=pd.concat(segments[:-1]).groupby(level=0).first(),future=segments[-1])
