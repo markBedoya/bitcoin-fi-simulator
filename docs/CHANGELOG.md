@@ -16,3 +16,6 @@ Fix the provisional 2026 anchor to November 20, 2026 at $58,287.09, without modi
 
 ## 1.5
 Remove fixed 2026 anchor; restore dynamic minimum detection. Add sequential two-anchor backtest and worst historical undershoot stress scenario.
+
+## 1.6
+Default to dynamic lowest projected next-bottom model across all available combinations. Preserve explicit manual choices and shareable Auto links. No changes to data sources, regression, backtest or cycle forecast formulas.

@@ -27,6 +27,16 @@ class ModelTests(unittest.TestCase):
         self.assertAlmostEqual(t.iloc[1]['Estimated bottom'],price(fit(a,('2018','2022')),a['2026'][0]))
         self.assertAlmostEqual(h,max(0,-t.iloc[0]['Actual vs estimate'],-t.iloc[1]['Actual vs estimate']))
         self.assertTrue(pd.isna(t.iloc[-1]['Observed bottom']))
+    def test_auto_model(self):
+        a=dict(self.a)
+        a['2026']=(pd.Timestamp('2026-12-05'),41000.)
+        models=combinations(a); target=projected_bottom_date(a)
+        winner=conservative_model(models,target)
+        self.assertEqual(winner,('2022','2026'))
+        self.assertEqual(price(models[winner],target),min(price(c,target) for c in models.values()))
+        older={k:v for k,v in a.items() if k!='2026'}
+        self.assertNotIn('2026',conservative_model(combinations(older),projected_bottom_date(older)))
+        self.assertNotEqual(winner,conservative_model(combinations(self.a),projected_bottom_date(self.a)))
     def test_no_hindsight(self):
         self.assertNotIn('2026',bottoms(self.s.loc[:'2022-12-31']))
     def test_halving(self):

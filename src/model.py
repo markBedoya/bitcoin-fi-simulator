@@ -31,6 +31,15 @@ def price(coeff,date):
 def combinations(anchors):
     return {k:fit(anchors,k) for n in range(2,len(anchors)+1) for k in itertools.combinations(anchors,n)}
 
+def projected_bottom_date(anchors):
+    dates=[d for d,_ in anchors.values()]
+    if len(dates)<2: raise ValueError('At least two anchors required')
+    return dates[-1]+pd.Timedelta(days=round(np.mean([(b-a).days for a,b in zip(dates,dates[1:])])))
+
+def conservative_model(models,target):
+    return min(models,key=lambda k:(price(models[k],target),k))
+
+
 def monthly(data,start,end):
     s=data.loc[start:end]; groups=s.groupby(s.index.to_period('M'))
     if s.empty:return pd.Series(dtype=float)
@@ -73,7 +82,7 @@ def forecast(data,history,start,end,coeff,center=None,startprice=None):
 def bottom_cycles(data,anchors,coeff):
     points=list(anchors.values()); hist=[cycle(data,a[0],b[0],anchor_prices=(a[1],b[1])) for a,b in zip(points,points[1:])]
     if not hist:return []
-    start,a=points[-1]; end=start+pd.Timedelta(days=round(np.mean([c['days'] for c in hist])))
+    start,a=points[-1]; end=projected_bottom_date(anchors)
     return hist+[forecast(data,hist,start,end,coeff,startprice=a)]
 
 def halving_cycles(data,coeff):

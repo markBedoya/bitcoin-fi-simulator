@@ -4,3 +4,5 @@ Single page: date and model controls, overview metrics, bottom power law (daily 
 Power-law chart initial display begins January 1, 2014, or the earliest available observation if later, and extends through the projected bottom (or analysis date if later). This is a display-only restriction; regression inputs and time origin are unchanged.
 
 Add historical bottom forecast accuracy table and downside-adjusted scenario between overview and power-law chart. Existing chart model selection and tables unchanged.
+
+Default model mode is Auto — Most conservative, recomputed for the selected date and refreshed data. Explicit manual choices remain pinned while available; unavailable choices fall back to Auto. URL model=auto preserves automatic behavior; explicit anchor links remain manual.
